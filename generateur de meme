@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title> GENERE TON MÈME COOL</title>
+
+<style>
+body {
+  margin: 0;
+  font-family: Arial;
+  background: #5a8ca8fd;
+  color: white;
+  text-align: center;
+}
+
+.page { display: none; }
+.active { display: block; }
+
+/* ACCUEIL */
+.home {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+button {
+  padding: 12px 20px;
+  margin: 5px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  background: #35232e;
+  color: white;
+}
+
+button:hover { background: #c58ea8; }
+
+.back { background: #be4783; }
+
+/* EDITOR */
+.container {
+  max-width: 800px;
+  margin: auto;
+}
+
+input, select {
+  display: block;
+  margin: 8px auto;
+  padding: 10px;
+  width: 80%;
+}
+
+canvas {
+  margin-top: 20px;
+  border: 2px solid rgb(224, 156, 182);
+  max-width: 100%;
+}
+
+/* GALERIE */
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
+  padding: 20px;
+}
+
+.gallery img {
+  width: 100%;
+  border: 2px solid white;
+  border-radius: 10px;
+}
+
+/* SLIDER */
+.slider {
+  width: 80%;
+}
+</style>
+
+</head>
+<body>
+
+<!-- ACCUEIL -->
+<div id="homePage" class="page active home">
+  <h1>🌸 MON GENERATEUR DE MÈME 🌸 </h1>
+  <button onclick="goEditor()"> GENÈRE TON MÈME</button>
+  <button onclick="goGallery()"> VOIR MES MÈMES</button>
+</div>
+
+<!-- EDITOR -->
+<div id="editorPage" class="page">
+  <h1>🌸 MON EDITEUR PRO 🌸 </h1>
+  <button class="back" onclick="goHome()">⬅ RETOUR</button>
+
+  <div class="container">
+
+    <input type="file" id="imageInput">
+    <input type="text" id="textInput" placeholder="Texte principal">
+
+    <label>💕 AJUSTE TON TEXTE💓</label>
+    <input type="range" id="size" min="20" max="100" value="50" class="slider">
+
+    <select id="color">
+      <option value="white">Blanc</option>
+      <option value="yellow">Jaune</option>
+      <option value="red">Rouge</option>
+      <option value="pink">Rose</option>
+      <option value="violet">Violet</option>
+      <option value="cyan">Cyan</option>
+    </select>
+
+    <label>💢STICKERS 💦</label>
+    <select id="sticker">
+      <option value="">Aucun</option>
+      <option value="😂">😂</option>
+      <option value="🔥">🔥</option>
+      <option value="😎">😎</option>
+      <option value="💀">💀</option>
+      <option value="😍">😍</option>
+      <option value="🤩">🤩</option>
+      <option value="😘">😘</option> 
+    </select>
+
+    <button onclick="saveMeme()">💾 ENREGISTRER</button>
+    <button onclick="download()">⬇ TÉLÉCHARGER</button>
+
+    <canvas id="canvas"></canvas>
+
+  </div>
+</div>
+
+<!-- GALERIE -->
+<div id="galleryPage" class="page">
+  <h1>🖼️ MA GALERIE</h1>
+  <button class="back" onclick="goHome()">⬅ RETOUR</button>
+  <div id="gallery" class="gallery"></div>
+</div>
+
+<script>
+const home = document.getElementById("homePage");
+const editor = document.getElementById("editorPage");
+const galleryPage = document.getElementById("galleryPage");
+
+function goEditor() {
+  home.classList.remove("active");
+  editor.classList.add("active");
+}
+
+function goGallery() {
+  home.classList.remove("active");
+  galleryPage.classList.add("active");
+  loadGallery();
+}
+
+function goHome() {
+  editor.classList.remove("active");
+  galleryPage.classList.remove("active");
+  home.classList.add("active");
+}
+
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+const imageInput = document.getElementById("imageInput");
+const textInput = document.getElementById("textInput");
+const sizeInput = document.getElementById("size");
+const colorInput = document.getElementById("color");
+const stickerInput = document.getElementById("sticker");
+
+let img = new Image();
+let textX = 200;
+let textY = 200;
+let dragging = false;
+
+// upload image
+imageInput.addEventListener("change", function () {
+  const reader = new FileReader();
+  reader.onload = e => img.src = e.target.result;
+  reader.readAsDataURL(this.files[0]);
+});
+
+img.onload = () => {
+  canvas.width = img.width;
+  canvas.height = img.height;
+  draw();
+};
+
+// drag
+canvas.addEventListener("mousedown", () => dragging = true);
+canvas.addEventListener("mouseup", () => dragging = false);
+canvas.addEventListener("mousemove", (e) => {
+  if (dragging) {
+    const rect = canvas.getBoundingClientRect();
+    textX = e.clientX - rect.left;
+    textY = e.clientY - rect.top;
+    draw();
+  }
+});
+
+// update
+textInput.addEventListener("input", draw);
+sizeInput.addEventListener("input", draw);
+colorInput.addEventListener("change", draw);
+stickerInput.addEventListener("change", draw);
+
+// draw
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(img, 0, 0);
+
+  ctx.font = `bold ${sizeInput.value}px Impact`;
+  ctx.fillStyle = colorInput.value;
+  ctx.strokeStyle = "black";
+  ctx.lineWidth = 3;
+  ctx.textAlign = "center";
+
+  ctx.fillText(textInput.value, textX, textY);
+  ctx.strokeText(textInput.value, textX, textY);
+
+  ctx.font = "50px Arial";
+  ctx.fillText(stickerInput.value, canvas.width - 50, 50);
+}
+
+// SAVE MEME
+function saveMeme() {
+  const memes = JSON.parse(localStorage.getItem("memes")) || [];
+  memes.push(canvas.toDataURL());
+  localStorage.setItem("memes", JSON.stringify(memes));
+  alert("Mème sauvegardé !");
+}
+
+// LOAD GALLERY
+function loadGallery() {
+  const gallery = document.getElementById("gallery");
+  gallery.innerHTML = "";
+
+  const memes = JSON.parse(localStorage.getItem("memes")) || [];
+
+  memes.forEach(meme => {
+    const img = document.createElement("img");
+    img.src = meme;
+    gallery.appendChild(img);
+  });
+}
+
+// download
+function download() {
+  const link = document.createElement("a");
+  link.download = "meme.png";
+  link.href = canvas.toDataURL();
+  link.click();
+}
+</script>
+
+</body>
+</html>
+<!DOCTYPE html>
+<html>
